@@ -1,0 +1,26 @@
+name: Verify
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright-core install --with-deps ${{ matrix.browser }}
+      - run: npm test
+      - run: python3 -m http.server 8000 --bind 127.0.0.1 &
+      - run: npm run test:browser
+        env:
+          BROWSER: ${{ matrix.browser }}
